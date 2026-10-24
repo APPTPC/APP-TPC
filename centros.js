@@ -76,5 +76,17 @@ function cands(t,b,hosp){
   const a=addr(t),h=hint(a,b),sn=h.replace(/\b\d{1,4}[a-z]?\b/g,"").replace(/\s+/g," ").replace(/\s,/g,",").trim();
   return[...new Set([h,a,sn].filter(Boolean))];
 }
-return{parse,label,cands,dest:(t,b,hosp)=>cands(t,b,hosp)[0]||""};
+/* Búsqueda por nombre: cada palabra pesa más cuanto más exclusiva es de ese hospital dentro de su provincia
+   (así «Neurotraumatología» identifica al HNT aunque el mapa lo llame de otra forma). */
+const cnt=new Map();
+D.forEach(h=>{h.k=[...h.t].filter(w=>w.length>=3&&!STOP.has(w));h.k.forEach(w=>cnt.set(h.p+"|"+w,(cnt.get(h.p+"|"+w)||0)+1))});
+D.forEach(h=>{h.w=new Map(h.k.map(w=>[w,1/cnt.get(h.p+"|"+w)]))});
+function match(h,name){const nn=" "+N(name)+" ";let s=0;h.w.forEach((w,k)=>{if(nn.includes(" "+k))s+=w});return s}
+/* Qué buscar en el mapa: lista de textos (de más a menos precisa) y, si es un hospital conocido, el propio hospital */
+function place(t,b,hosp){
+  const r=hosp?parse(t,b):null;
+  if(r&&r.ok){const h=r.l[0],n=h.n.replace(/\s*\(.*\)/,"").replace(/\s*[–-]\s*/g," ");
+    return{h,qs:[...new Set([h.q,n+", "+h.loc,"hospital "+h.c.replace(/[·()]/g," ").replace(/\s+/g," ").trim().toLowerCase()+", "+h.loc])]}}
+  return{h:null,qs:cands(t,b,false)}}
+return{parse,label,cands,place,match,dest:(t,b,hosp)=>cands(t,b,hosp)[0]||""};
 })();

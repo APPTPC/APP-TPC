@@ -41,7 +41,7 @@ OM08|U. trasplante (receptor)
 OM09|Otro no contemplado
 OM10|Gestante amenaza de parto`.split("\n").map(l=>l.split("|"));
 const CE={1:"Código ictus (1)",3:"Código angioplastia (3)",4:"Código trauma (4)",12:"Código sepsis (12)"};
-const DX=`410.91|IAM (fase aguda)|infarto miocardio agudo iam sca scacest scasest stemi elevacion st supradesnivelacion inferior anterior lateral septal coronario coronaria angioplastia|CV03|3
+const DX=`410.91|IAM (fase aguda)|infarto miocardio agudo iam sca scacest scasest stemi elevacion st supradesnivelacion coronario coronaria angioplastia|CV03|3
 411.1|Angina inestable / SCA sin elevación ST|angina inestable sca coronario|CV04
 413.9|Angina de pecho|angina dolor toracico opresivo|CV04
 427.5|Parada cardiaca|parada pcr rcp reanimacion paro cardiaco|UC01
@@ -55,9 +55,9 @@ const DX=`410.91|IAM (fase aguda)|infarto miocardio agudo iam sca scacest scases
 518.4|Edema agudo de pulmón|edema agudo pulmon eap|UC01
 785.51|Shock cardiogénico|shock cardiogenico|UC01
 423.3|Taponamiento cardiaco|taponamiento cardiaco pericardico derrame pericardico|CV01
-441.0|Disección aórtica|diseccion aorta aortica aortico|CV01
+441.00|Disección aórtica|diseccion aorta aortica aortico|CV01
 441.3|Aneurisma aórtico roto|aneurisma aorta abdominal roto rotura|CV01
-415.1|Embolia pulmonar|tep embolia embolismo pulmonar tromboembolismo|UC01
+415.19|Embolia pulmonar|tep embolia embolismo pulmonar tromboembolismo|UC01
 434.91|Ictus isquémico (infarto cerebral)|ictus isquemico infarto cerebral oclusion arteria cerebral trombectomia hemiparesia afasia|NE03|1
 436|Ictus agudo no especificado|ictus accidente cerebrovascular acv|NE01|1
 435.9|AIT (isquemia cerebral transitoria)|ait isquemia transitoria|NE01
@@ -101,7 +101,7 @@ const DX=`410.91|IAM (fase aguda)|infarto miocardio agudo iam sca scacest scases
 491.21|EPOC reagudizado|epoc reagudizacion reagudizado agudizado agudizacion exacerbacion exacerbado bronquitis|UC01
 493.92|Asma agudizada|asma agudizacion crisis asmatica|UC01
 493.91|Estado asmático|estado asmatico|UC01
-512.8|Neumotórax espontáneo|neumotorax espontaneo|UC01
+512.81|Neumotórax espontáneo|neumotorax espontaneo|UC01
 799.1|Parada respiratoria|parada respiratoria apnea|UC01
 577.0|Pancreatitis aguda|pancreatitis aguda|UC01
 578.9|Hemorragia digestiva|hemorragia digestiva hda hdb melenas hematemesis sangrado|OM02
@@ -118,7 +118,7 @@ const DX=`410.91|IAM (fase aguda)|infarto miocardio agudo iam sca scacest scases
 250.10|Cetoacidosis diabética|cetoacidosis diabetica cad diabetes descompensada|UC01
 251.0|Hipoglucemia con coma|hipoglucemia coma|UC01
 977.9|Intoxicación medicamentosa|intoxicacion farmacos sobredosis medicamentos|UC01
-965.0|Intoxicación por opiáceos|opiaceos opioides heroina sobredosis metadona|UC01
+965.00|Intoxicación por opiáceos|opiaceos opioides heroina sobredosis metadona|UC01
 969.4|Intoxicación por benzodiacepinas|benzodiacepinas intoxicacion|UC01
 980.0|Intoxicación etílica|etilica alcohol intoxicacion etanol|UC01
 986|Intoxicación por monóxido de carbono|monoxido carbono co intoxicacion|OM06
@@ -142,7 +142,7 @@ function dx(txt,n){if(typeof CIE9!=="undefined")return CIE9.top(txt,n);const q=N
    .filter(r=>r.p>0).sort((a,b)=>b.p-a.p).slice(0,n||4).map(r=>r.x)}
 /* sugerencia: diagnósticos CIE-9 + códigos de traslado (propuesta de codificación) + prealerta */
 function sug(o){
-  const l=dx(o.dx,4),tr=[],ce=new Set();
+  const l=dx(o.dx,5),tr=[],ce=new Set();
   if(o.tipo!=="Primario"){
     const add=c=>{const t=trN(c);if(t&&!tr.some(y=>y.c===c))tr.push(t)};
     const d=N((o.des||"")+" "+(o.ud||"")),dd=N(o.dx);
@@ -155,7 +155,7 @@ function sug(o){
     if(!tr.length)add("OM09");
     l.slice(0,1).forEach(x=>x.e&&ce.add(x.e));
   }
-  return{cie:l.map(x=>({c:x.c,d:x.d})),tr:tr.slice(0,4),ce:[...ce].map(k=>CE[k])};
+  return{cie:l.map(x=>({c:x.c,d:x.d,cf:x.conf||"",n:x.nota||""})),tr:tr.slice(0,4),ce:[...ce].map(k=>CE[k])};
 }
 /* RTPS: Escala de valoración de riesgo en el traslado */
 const RT=[["Hemodinámica",["Estable","Inestable (<15 ml/h)","Inestable (>15 ml/h)"]],["Monitor",["No","Deseable","Imprescindible"]],["Arritmias",["No","Sí, no graves","Sí, graves"]],["Vía venosa",["No","Periférica","Central"]],["MP transitorio",["No","No invasivo","Intracavitario"]],["Respiración",["FR 10-24","FR 25-35","FR <10 o >35 irreg./apnea"]],["Vía aérea",["No aislada","Tubo orofaríngeo","T. endotraqueal"]],["Apoyo ventilatorio",["No","Oxigenoterapia","V. mecánica"]],["Glasgow",["15","8-14","<8 o focalidad neuro"]],["Fármacos",["No","Grupo I (sedantes, analgésicos, anticomiciales, esteroides)","Grupo II (inotropos, antiarrítmicos, HCO3Na, vasodilatador, manitol, anestésicos, curarizantes)"]]];
